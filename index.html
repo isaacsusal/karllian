@@ -896,11 +896,12 @@ function pick(r){const idx=[...DATA.keys()];for(let i=idx.length-1;i>0;i--){cons
 // daily schedule: every day takes the 7 prompts that have gone longest without a turn (with a little seeded shuffle),
 // replayed from launch day so everyone gets the same set and prompts don't repeat on nearby days
 const DAY0=Date.UTC(2026,11,1),dayN=k=>{const[y,m,d]=k.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-DAY0)/864e5)};
+const REROLL={3:3};// day number -> reroll count (day 3 = Dec 4, 2026)
 const dqCache={};function dailyQs(k){if(dqCache[k])return dqCache[k];const N=Math.max(0,dayN(k)),last=DATA.map(()=>-1e6);let out=[];
  const grp=c=>c==="STREETS"?"st":/^(WARRIORS|49ERS|GIANTS)$/.test(c)?"team":c,cap=g=>g==="st"||g==="team"?1:2;
- for(let day=0;day<=N;day++){const r=rng("karllian-day-"+day),sc=DATA.map((_,i)=>last[i]+r()*3),idx=[...DATA.keys()].sort((a,b)=>sc[a]-sc[b]);
+ for(let day=0;day<=N;day++){const salt=REROLL[day]?"-r"+REROLL[day]:"",r=rng("karllian-day-"+day+salt),sc=DATA.map((_,i)=>last[i]+r()*3),idx=[...DATA.keys()].sort((a,b)=>sc[a]-sc[b]);
   const n={};out=[];for(const i of idx){if(DATA[i].cat==="RETIRED"&&day>=2||day<DATA[i].from)continue;const g=grp(DATA[i].cat);if((n[g]||0)<cap(g)){n[g]=(n[g]||0)+1;out.push(i)}if(out.length===7)break}
-  const rr=rng("karllian-order-"+day);for(let i=out.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+  const rr=rng("karllian-order-"+day+salt);for(let i=out.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   out.forEach(i=>last[i]=day)}
  return dqCache[k]=out}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
