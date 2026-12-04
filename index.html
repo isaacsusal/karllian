@@ -896,16 +896,19 @@ function pick(r){const idx=[...DATA.keys()];for(let i=idx.length-1;i>0;i--){cons
 // daily schedule: every day takes the 7 prompts that have gone longest without a turn (with a little seeded shuffle),
 // replayed from launch day so everyone gets the same set and prompts don't repeat on nearby days
 const DAY0=Date.UTC(2026,11,1),dayN=k=>{const[y,m,d]=k.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-DAY0)/864e5)};
-const REROLL={3:3};
+const REROLL={"3":3,"5":10};
 // days Isaac approved: these exact prompts, no matter what changes in the data later
-const APPROVED={"2026-12-04": ["Name a French restaurant, bistro or crêperie in SF", "Name a school or college in San Francisco", "Name an ice cream or dessert spot in SF", "Name a Vietnamese restaurant or banh mi shop in SF", "Name an SF street that starts with L", "Name a hotel in San Francisco", "Name a Bay Area freeway, highway or expressway"]};// day number -> reroll count (day 3 = Dec 4, 2026)
+const APPROVED={"2026-12-04": ["Name a song about San Francisco (title only)", "Name a Bay Area hiking trail, peak or open space", "Name an Italian restaurant in SF", "Name a statue or monument in SF", "Name an SF street with a tree in its name", "Name a beach or park in San Francisco", "Name a bakery in SF"], "2026-12-05": ["Name a bookstore in SF", "Name a place to walk your dog in SF", "Name a Mexican restaurant or taqueria in SF", "Name a Caltrain station", "Name a coffee shop or roaster in SF", "Name a mural or mural spot in SF", "Name an SF street that starts with H"], "2026-12-07": ["Name a French restaurant, bistro or crêperie in SF", "Name a school or college in San Francisco", "Name an ice cream or dessert spot in SF", "Name a Vietnamese restaurant or banh mi shop in SF", "Name an SF street that starts with L", "Name a hotel in San Francisco", "Name a Bay Area freeway, highway or expressway"]};// day number -> reroll count (day 3 = Dec 4, 2026)
+// prompts players actually saw on the first days (before this schedule existed), so they count as recently used
+const SEEN={"0": ["Name a church, temple or synagogue in SF", "Name an SF street with a tree in its name", "Name a Chinese restaurant or dim sum spot in SF", "Name a museum in San Francisco", "Name a bakery in SF", "Name a Giants baseball player (any era)", "Name a BART station"], "1": ["Name a Giants baseball player (any era)", "Name a concert venue or theater in SF", "Name a bakery in SF", "Name a place to walk your dog in SF", "Name a mural or mural spot in SF", "Name an SF street that starts with S", "Name a bookstore in SF"], "2": ["Name a school or college in San Francisco", "Name a coffee shop or roaster in SF", "Name an SF street named after a person", "Name a San Francisco landmark", "Name a golf course, ballpark or sports field in SF (past or present)", "Name a boba shop in SF", "Name a Chinese restaurant or dim sum spot in SF", "Name a famous SF sports moment or nickname", "Name something you'd find in an SF apartment"]};
 const dqCache={};function dailyQs(k){if(dqCache[k])return dqCache[k];const N=Math.max(0,dayN(k)),last=DATA.map(()=>-1e6);let out=[];
  const grp=c=>c==="STREETS"?"st":/^(WARRIORS|49ERS|GIANTS)$/.test(c)?"team":c,cap=g=>g==="st"||g==="team"?1:2;
  for(let day=0;day<=N;day++){const salt=REROLL[day]?"-r"+REROLL[day]:"",r=rng("karllian-day-"+day+salt),sc=DATA.map((_,i)=>last[i]+r()*3),idx=[...DATA.keys()].sort((a,b)=>sc[a]-sc[b]);
   const ak=new Date(DAY0+day*864e5).toISOString().slice(0,10),ap=(APPROVED[ak]||[]).map(q=>DATA.findIndex(d=>d.q===q)).filter(i=>i>=0);
-  const n={};out=[];if(ap.length===7)out=ap;else for(const i of idx){if(DATA[i].cat==="RETIRED"&&day>=2||day<DATA[i].from)continue;const g=grp(DATA[i].cat);if((n[g]||0)<cap(g)){n[g]=(n[g]||0)+1;out.push(i)}if(out.length===7)break}
+  const soon=new Set();for(let k=1;k<=3;k++)(APPROVED[new Date(DAY0+(day+k)*864e5).toISOString().slice(0,10)]||[]).forEach(q=>soon.add(q));
+  const n={};out=[];if(ap.length===7)out=ap;else for(const i of idx){if(soon.has(DATA[i].q))continue;if(DATA[i].cat==="RETIRED"&&day>=2||day<DATA[i].from)continue;const g=grp(DATA[i].cat);if((n[g]||0)<cap(g)){n[g]=(n[g]||0)+1;out.push(i)}if(out.length===7)break}
   const rr=rng("karllian-order-"+day+salt);if(ap.length!==7)for(let i=out.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
-  out.forEach(i=>last[i]=day)}
+  out.forEach(i=>last[i]=day);(SEEN[day]||[]).forEach(q=>{const i=DATA.findIndex(d=>d.q===q);if(i>=0)last[i]=day})}
  return dqCache[k]=out}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const show=(ids,on)=>ids.forEach(id=>$(id).classList.toggle("hide",!on));
