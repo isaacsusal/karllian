@@ -153,6 +153,12 @@ html.shaking body{animation:scrshk .4s steps(8)}
 #bearing .trow.on{opacity:1}
 #resPct{text-align:center;font-size:20px;color:var(--cream);margin-top:6px}
 #resPct b{color:var(--gold);font-weight:400}
+.streak{display:inline-flex;align-items:center;gap:10px;padding:5px 14px;background:rgba(11,22,36,.85);box-shadow:inset 0 0 0 2px #31475c;font-size:19px;line-height:1.15;color:var(--cream);white-space:nowrap}
+.streak.hide{display:none}
+.streak b{font:700 18px KP,system-ui,sans-serif;letter-spacing:.08em;color:var(--gold)}
+.streak canvas{width:24px;height:24px;image-rendering:pixelated;flex:none}
+@media(max-width:380px){.streak{gap:7px;padding:5px 9px;font-size:16px}.streak b{font-size:15px;letter-spacing:.04em}}
+#homeStreak{margin-top:8px}#resStreak{margin:0 0 6px}
 #tip{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0;padding:10px 14px;min-height:64px;text-decoration:none;color:var(--cream);background:rgba(11,22,36,.85);box-shadow:inset 0 0 0 2px var(--gold),0 4px 0 #050b12}
 #tip.hide{display:none}
 #tip:hover{background:#24405a}#tip:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -384,6 +390,7 @@ button.cta2{width:100%;margin-top:10px;min-height:52px;font-size:17px;background
 <section id="home">
  <h1 id="logo">KARLLIAN</h1>
  <p id="sub">THE DAILY CLIMB</p>
+ <div id="homeStreak" class="streak hide"></div>
 </section>
 <section id="homeBottom">
  <div id="howBox" class="panel hide">
@@ -443,6 +450,7 @@ button.cta2{width:100%;margin-top:10px;min-height:52px;font-size:17px;background
   <div class="rhead"><span class="rlogo">KARLLIAN</span><small id="resTitle"></small></div>
   <div id="resScore"><b id="resPts">0</b><span>/700</span><i id="resFt"></i></div>
   <div id="resRank"></div>
+  <div id="resStreak" class="streak hide"></div>
   <div id="resPct"></div>
   <div class="sec panel"><h3>Climb log<span>higher = rarer</span></h3><div id="log"></div><div style="height:26px"></div></div>
   <div class="sec panel"><h3>The bearing</h3><div id="bearing"></div></div>
@@ -911,7 +919,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 track("visit",{mode:innerWidth<640?"phone":"desktop",t:(()=>{try{return document.referrer?new URL(document.referrer).hostname:""}catch(e){return""}})()});
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=()=>dkey(new Date());
-const climbNo=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,1))/864e5)+1};
+const climbNo=()=>{const d=G&&G.day?new Date(G.day+"T12:00"):new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,1))/864e5)+1};
 function streak(){let n=0;const d=new Date();if(!store.get("karllian-"+dkey(d)))d.setDate(d.getDate()-1);while(store.get("karllian-"+dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
 function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 function pick(r){const idx=[...DATA.keys()];for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
@@ -966,8 +974,12 @@ function snd(k,x){if(!SND)return;
 function shake(px){if(reduce||!px)return;const el=document.documentElement;el.style.setProperty("--shk",px+"px");el.classList.remove("shaking");void el.offsetWidth;el.classList.add("shaking");clearTimeout(shake.t);shake.t=setTimeout(()=>el.classList.remove("shaking"),420)}
 function soundBtn(){document.querySelectorAll(".bSound").forEach(b=>{b.textContent=SND?"SOUND ON":"SOUND OFF";b.setAttribute("aria-pressed",String(SND))})}
 document.querySelectorAll(".bSound").forEach(b=>b.onclick=()=>{SND=!SND;store.set("karllian-sound",SND);soundBtn();if(SND){ac();snd("fix")}});soundBtn();
+// longest run of finished days on this device, worked out from the saved days themselves
+function bestStreak(){let best=0,n=0,prev=null;try{Object.keys(localStorage).map(k=>/^karllian-(\d{4})-(\d\d)-(\d\d)$/.exec(k)).filter(Boolean).map(m=>Date.UTC(+m[1],m[2]-1,+m[3])/864e5).sort((a,b)=>a-b).forEach(d=>{n=d-1===prev?n+1:1;prev=d;best=Math.max(best,n)})}catch(e){}return best}
+const FLAME=icon([".....r......",".....rr.....","....rrr.....","....rorr.r..","..r.roorrr..",".rrrrooorr..",".rroroyoorr.",".rooooyyoor.",".rooyyyyoor.",".rroyywyorr.","..rroywyrr..","....rrrr...."],{r:"#e8553f",o:"#ff9a3c",y:"#ffd84d",w:"#fff6d8"});
+function streakChip(el,n,note){el.classList.toggle("hide",!n);if(!n)return;const c=cvs(12,12);c.getContext("2d").drawImage(FLAME,0,0);c.setAttribute("aria-hidden","true");const b=document.createElement("b"),s=document.createElement("span");b.textContent=n+" DAY STREAK";s.textContent=note;el.replaceChildren(c,b,s)}
 function untilMidnight(){const d=new Date(),m=new Date(d);m.setHours(24,0,0,0);const s=Math.max(0,Math.round((m-d)/1e3)),h=Math.floor(s/3600),mi=Math.floor(s%3600/60);return h?`${h}H ${mi}M`:`${mi}M`}
-function homeMeta(){const done=store.get("karllian-"+today());$("bStart").textContent=done?"▲ SEE TODAY'S CLIMB ▲":"▲ BEGIN CLIMB ▲";$("again").textContent="NEXT CLIMB IN "+untilMidnight()}
+function homeMeta(){const done=store.get("karllian-"+today());$("bStart").textContent=done?"▲ SEE TODAY'S CLIMB ▲":"▲ BEGIN CLIMB ▲";$("again").textContent="NEXT CLIMB IN "+untilMidnight();streakChip($("homeStreak"),streak(),done?"safe until tomorrow":"climb to keep it")}
 setInterval(homeMeta,20000);
 homeMeta();
 
@@ -988,8 +1000,8 @@ function drainSea(){if(seaFt>0)seaTo(0,Math.min(2400,600+seaFt*2))}
 const climbDur=d=>Math.max(1500,Math.min(5000,1500+Math.abs(d)*20));
 function start(mode){
  document.body.classList.remove("onhome","onres");$("howBox").classList.add("hide");
- if(mode==="daily"){const s=store.get("karllian-"+today());if(s){G={mode,qs:s.qs,res:s.res.map(r=>({...r,a:r.n!=null?DATA[r.q].a.find(x=>x.name===r.n):null})),total:s.total,i:7};show(["home","homeBottom"],false);show(["hud"],true);finish(true);return}}
- G={mode:"daily",qs:dailyQs(today()),i:0,res:[],total:0};track("start",{mode});
+ if(mode==="daily"){const s=store.get("karllian-"+today());if(s){G={mode,day:today(),qs:s.qs,res:s.res.map(r=>({...r,a:r.n!=null?DATA[r.q].a.find(x=>x.name===r.n):null})),total:s.total,i:7};show(["home","homeBottom"],false);show(["hud"],true);finish(true);return}}
+ G={mode:"daily",day:today(),qs:dailyQs(today()),i:0,res:[],total:0};track("start",{mode});
  show(["home","homeBottom","results"],false);show(["hud"],true);drainSea();if(carFt>1)glideTo(0,glideDur(carFt),()=>ask());else ask()}
 function pips(){$("pips").innerHTML=G.qs.map((_,k)=>{const r=G.res[k];return`<i class="${k===G.i?"now":""}" style="${r?`background:${r.a?TIERS[r.a.t-1].c:"#3b4a57"}`:""}"></i>`}).join("");$("pipTxt").textContent=G.i<7?`PROMPT ${G.i+1} OF 7`:"CLIMB COMPLETE";$("scoreV").textContent=G.total}
 function setSugs(list,typed){sugList=list;$("sugs").innerHTML="";list.forEach((a,i)=>{const b=document.createElement("button");b.type="button";b.textContent=a.name;b.onclick=()=>land(a,typed,"typo");$("sugs").appendChild(b)})}
@@ -1032,15 +1044,15 @@ const rankOf=p=>RANKS.find(r=>p>=r[0]&&p<=r[1])||RANKS[RANKS.length-1];
 function summitRun(done){show(["reveal","card","bar","plaque","rankPop"],false);done()}
 function finish(replay){
  pips();
- if(!replay)track("finish",{t:G.total,mode:G.mode,q:G.mode==="daily"?"daily-"+today():""});
- if(G.mode==="daily"&&!replay&&!store.get("karllian-"+today()))store.set("karllian-"+today(),{qs:G.qs,total:G.total,res:G.res.map(r=>({q:r.q,typed:r.typed,n:r.a?r.a.name:null,pts:r.pts}))});
+ if(!replay)track("finish",{t:G.total,mode:G.mode,q:G.mode==="daily"?"daily-"+G.day:""});
+ if(G.mode==="daily"&&!replay&&!store.get("karllian-"+G.day))store.set("karllian-"+G.day,{qs:G.qs,total:G.total,res:G.res.map(r=>({q:r.q,typed:r.typed,n:r.a?r.a.name:null,pts:r.pts}))});
  summitRun(showResults)}
 // real place today, from the published "Daily scores" tab (dates and scores only)
 const SCORES_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vSO2-lu-bcUmJjup2-035Z7-wNXN8Gi3ofkq6VGSzqtPbFSTHaiCxEdGGzRjuVCYxFDsnK7OtO9VFWI/pub?gid=1004&single=true&output=csv";
 const ordn=n=>{const t=n%100;return n+((t>10&&t<14)?"th":(["th","st","nd","rd"][n%10]||"th"))};
 async function dailyPlace(me,pc){const fall=()=>{$("resPct").innerHTML=`better than <b>${Math.round(pc)}%</b> of today's climbers`};
  try{if(window.claude)return fall();const r=await fetch(SCORES_CSV+"&t="+Math.floor(Date.now()/60000),{cache:"no-store"});if(!r.ok)return fall();
-  const key="daily-"+today(),sc=(await r.text()).split(/\r?\n/).slice(1).map(l=>l.split(",")).filter(c=>c[0]===key).map(c=>+c[1]).filter(n=>Number.isFinite(n));
+  const key="daily-"+G.day,sc=(await r.text()).split(/\r?\n/).slice(1).map(l=>l.split(",")).filter(c=>c[0]===key).map(c=>+c[1]).filter(n=>Number.isFinite(n));
   const mine=sc.indexOf(me);if(mine>=0)sc.splice(mine,1);
   const total=sc.length+1,place=1+sc.filter(n=>n>me).length;
   if(total<2){$("resPct").innerHTML="you're the <b>first</b> climber today. come back later to see your place.";return}
@@ -1058,6 +1070,8 @@ function showResults(){homeMeta();
  $("bearing").innerHTML="";RANKS.forEach(r=>{const row=document.createElement("div");row.className="trow"+(r===rk?" on":"");row.insertAdjacentHTML("beforeend",`<span class="rng">${r[0]}${r[1]<700?"–"+r[1]:"+"}</span><em style="color:${r===rk?"#fff":""}">${r[2]}</em>`);$("bearing").appendChild(row)});
  const sq=G.res.map(r=>r.a?TIERS[r.a.t-1].sq:"⬛").join("");
  $("share").textContent=`KARLLIAN ${G.mode==="daily"?"#"+climbNo():"∞"}\n${sq}\n${G.total}/700 · better than ${Math.round(pc)}%\n${rk[2]}`;
+ const st=streak(),bs=bestStreak();streakChip($("resStreak"),st,bs>st?"best "+bs:st>1?"your best yet":"come back tomorrow");
+ if(st>1)$("share").textContent+=`\n🔥 ${st} day streak`;
  abBuild();
  $("copied").textContent="";document.body.classList.add("onres");show(["results"],true);$("results").scrollTop=0}
 // tip link on the results screen: stays hidden until TIP_URL is set to Isaac's tip page
