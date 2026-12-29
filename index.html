@@ -1055,7 +1055,7 @@ function showResults(){homeMeta();
  abBuild();
  $("copied").textContent="";document.body.classList.add("onres");show(["results"],true);$("results").scrollTop=0}
 // tip link on the results screen: stays hidden until TIP_URL is set to Isaac's tip page
-const TIP_URL="";
+const TIP_URL="https://ko-fi.com/karllian";
 if(TIP_URL){$("tip").href=TIP_URL;$("tip").onclick=()=>track("tip",{t:String(G&&G.total),mode:G&&G.mode});setTimeout(()=>{$("tipPic").appendChild(BURRITO);$("tip").classList.remove("hide")})}
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn't copy. Select the text above instead."}};
 function goHome(){document.body.classList.remove("onres");document.body.classList.add("onhome");show(["results","hud","card","bar","reveal","plaque","rankPop"],false);show(["home","homeBottom"],true);drainSea();animTo(0,Math.min(2500,600+carFt*2));homeMeta()}
