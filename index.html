@@ -159,6 +159,11 @@ html.shaking body{animation:scrshk .4s steps(8)}
 #tip b{display:block;font:700 18px KP,system-ui,sans-serif;letter-spacing:.12em;color:var(--gold)}
 #tip small{display:block;font-size:17px;line-height:1.1;color:var(--mute);margin-top:3px}
 #tip canvas{display:block;width:66px;height:auto;image-rendering:pixelated}
+#fb label{display:block;font:600 17px/1.25 KP,system-ui,sans-serif;color:#fff;margin-bottom:8px}
+#fb textarea{display:block;min-height:104px;padding:10px 12px;resize:vertical;line-height:1.2}
+#fb .pin+.pin,#fb textarea+.pin{margin-top:10px}
+#fb .pin:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#fb button:disabled{opacity:.5;cursor:default}
 #rPts .said{display:block;font-size:17px;color:var(--mute);margin-top:2px}
 #bearing .rng{width:74px;font:600 15px KP,system-ui,sans-serif;color:#7fdcff;flex:none}
 #share{white-space:pre-wrap;font-size:20px;background:#0a1624;padding:10px 12px;margin:0 0 10px}
@@ -444,6 +449,7 @@ button.cta2{width:100%;margin-top:10px;min-height:52px;font-size:17px;background
   <div class="sec panel catch"><h3>The view<span>tap a round for every answer</span></h3><div id="catch"></div></div>
   <div class="sec panel"><div id="share"></div><div class="rbtns"><button id="copy">COPY RESULT</button></div><p class="fine" id="copied"></p></div>
   <a id="tip" class="hide" target="_blank" rel="noopener"><span id="tipPic"></span><span><b>BUY ME A BURRITO</b><small>Karllian is free. Tips help keep it going.</small></span></a>
+  <form id="fb" class="sec panel"><label for="fbText">Feedback, a missing answer, or a prompt idea?</label><textarea id="fbText" class="pin" maxlength="1000" placeholder="e.g. “Karl the Fog should count as a local!”"></textarea><input id="fbWho" class="pin" maxlength="120" placeholder="Email or Insta (optional)" aria-label="Your email or Insta, optional, only if you want a reply" autocapitalize="off" autocomplete="off" spellcheck="false"><p class="fine">Only leave your email or Insta if you want a reply.</p><div class="rbtns"><button id="fbSend" type="button" disabled>SEND FEEDBACK</button></div><p class="fine" id="fbMsg" role="status"></p></form>
   </div>
   <div class="rbtns"><button id="again" disabled>NEXT CLIMB AT MIDNIGHT</button><button class="ghost" id="home2">HOME</button></div>
  </div>
@@ -1057,6 +1063,17 @@ function showResults(){homeMeta();
 // tip link on the results screen: stays hidden until TIP_URL is set to Isaac's tip page
 const TIP_URL="https://ko-fi.com/karllian";
 if(TIP_URL){$("tip").href=TIP_URL;$("tip").onclick=()=>track("tip",{t:String(G&&G.total),mode:G&&G.mode});setTimeout(()=>{$("tipPic").appendChild(BURRITO);$("tip").classList.remove("hide")})}
+// feedback box: lands in the analytics sheet as a "feedback" row (t = message, q = email or Insta if they left one).
+// Sent on its own rather than through track(), which trims to 200 characters and stops after 90 events.
+const fbReady=()=>{$("fbSend").disabled=!$("fbText").value.trim()};
+$("fbText").oninput=()=>{fbReady();$("fbMsg").textContent=""};fbReady();
+$("fb").onsubmit=e=>e.preventDefault();
+$("fbSend").onclick=async()=>{const t=$("fbText").value.trim(),who=$("fbWho").value.trim();if(!t)return;
+ $("fbSend").disabled=true;$("fbText").readOnly=true;$("fbMsg").textContent="Sending…";
+ const b=new URLSearchParams();Object.entries({ev:"feedback",t,q:who,id:anonId,mode:innerWidth<640?"phone":"desktop",v:AV}).forEach(([k,v])=>{if(v)b.append("entry."+AE[k],v)});
+ try{await fetch(AF,{method:"POST",mode:"no-cors",body:b});$("fbText").value="";$("fbWho").value="";$("fbMsg").textContent="Got it. Thanks, neighbor."}
+ catch(e){$("fbMsg").textContent="That didn't send. Check your connection and try again."}
+ $("fbText").readOnly=false;fbReady()};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn't copy. Select the text above instead."}};
 function goHome(){document.body.classList.remove("onres");document.body.classList.add("onhome");show(["results","hud","card","bar","reveal","plaque","rankPop"],false);show(["home","homeBottom"],true);drainSea();animTo(0,Math.min(2500,600+carFt*2));homeMeta()}
 $("home2").onclick=goHome;$("again").onclick=null;
