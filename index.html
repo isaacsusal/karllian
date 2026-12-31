@@ -1071,7 +1071,7 @@ $("fb").onsubmit=e=>e.preventDefault();
 $("fbSend").onclick=async()=>{const t=$("fbText").value.trim(),who=$("fbWho").value.trim();if(!t)return;
  $("fbSend").disabled=true;$("fbText").readOnly=true;$("fbMsg").textContent="Sending…";
  const b=new URLSearchParams();Object.entries({ev:"feedback",t,q:who,id:anonId,mode:innerWidth<640?"phone":"desktop",v:AV}).forEach(([k,v])=>{if(v)b.append("entry."+AE[k],v)});
- try{await fetch(AF,{method:"POST",mode:"no-cors",body:b});$("fbText").value="";$("fbWho").value="";$("fbMsg").textContent="Got it. Thanks, neighbor."}
+ try{await fetch(AF,{method:"POST",mode:"no-cors",body:b});$("fbText").value="";$("fbWho").value="";$("fbMsg").textContent="Thanks for the feedback! If it's a missing answer, it will be added soon."}
  catch(e){$("fbMsg").textContent="That didn't send. Check your connection and try again."}
  $("fbText").readOnly=false;fbReady()};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn't copy. Select the text above instead."}};
